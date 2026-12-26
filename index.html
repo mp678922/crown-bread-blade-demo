@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-meadow>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>展示村</title>
@@ -57,7 +57,83 @@ main:has(#conditionChoices){width:min(1024px,96vw,calc((100vh - 208px)*4/3))}
 @media(max-width:560px){header button svg,header kbd,h1 svg{display:none}header{gap:4px}h1{display:block;font-size:15px}#place{display:block;border:none;padding:0}}
 @media(max-width:600px){header button svg,header kbd{display:none}header{gap:4px}header button{padding:6px;font-size:12px}}
 @media(max-width:430px){header{flex-wrap:wrap;height:auto;margin-bottom:8px}header h1{width:100%;display:flex;align-items:center}}
+#meadowLoad{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:radial-gradient(ellipse at 50% 43%,#223b38,#10161b 72%)}
+#meadowLoad[hidden],#meadowLoad button[hidden]{display:none}
+#meadowLoad:not([hidden])~main{visibility:hidden}
+#meadowLoad svg{width:min(224px,74vw);height:auto;fill:initial;stroke:none}
+#meadowLoad strong{color:#ffda89;font-size:28px;letter-spacing:6px;padding-left:6px;text-shadow:0 3px #38271d}
+#meadowLoad p{margin:0;color:#e1e8dd;letter-spacing:1px;font-size:14px}
+#meadowLoad .track{width:min(210px,70vw);height:6px;overflow:hidden;background:#354645;border-radius:2px;margin-top:6px}
+#meadowLoad .track::after{content:'';display:block;width:40%;height:100%;background:linear-gradient(90deg,#dda84c,#fff1ac,#dda84c);animation:villageGlow 1.45s ease-in-out infinite alternate}
+#meadowLoad .lights{animation:villageBlink 1.2s ease-in-out infinite alternate}
+#meadowLoad.failed .track{visibility:hidden}
+#meadowLoad.failed .lights{animation:none}
+@keyframes villageGlow{to{transform:translateX(150%)}}
+@keyframes villageBlink{to{opacity:.45}}
+@media(prefers-reduced-motion:reduce){
+  #meadowLoad .track::after,#meadowLoad .lights{animation:none}
+  #meadowLoad .track::after{width:100%}
+}
 </style>
+<body>
+<div id="meadowLoad" hidden>
+  <svg viewBox="0 0 112 48" shape-rendering="crispEdges" aria-hidden="true">
+    <path fill="#132624" d="M5 43h102v2H5zM17 42V29h4v13zm73 0V27h4v15z"/>
+    <path fill="#355c4b" d="M18 13h3v4h4v4h3v5h3v6h-5v4H12v-3H7v-7h3v-6h4v-4h4zm72-6h3v4h3v5h4v6h3v8h-5v4H83v-4h-4v-8h3v-7h4v-4h4z"/>
+    <path fill="#568164" d="M10 26v-6h4v-4h4v-3h3v6h-4v4h-4v3zm72-4v-7h4v-4h4V7h3v6h-3v5h-4v4z"/>
+    <path fill="#372d2b" d="M31 25h50v18H31zM66 6h8v16h-8z"/>
+    <path fill="#b68050" d="M33 27h46v14H33zM65 6h10v3H65z"/>
+    <path fill="#26363b" d="M27 24h4v-5h4v-5h4V9h34v5h4v5h4v5h4v4H27z"/>
+    <path fill="#477279" d="M32 24v-4h4v-5h4v-4h32v4h4v5h4v4z"/>
+    <path fill="#75a098" d="M40 11h32v2H40zm-4 5h14v2H36zm27 4h12v2H63z"/>
+    <path fill="#583829" d="M35 29h12v11H35zm30 0h12v11H65zM49 22h14v21H49z"/>
+    <path fill="#dfaa67" d="M51 22h10v18H51z"/>
+    <path fill="#59382b" d="M52 42V30h8v12zM46 24h3v-3h3v-3h3v-3h2v3h3v3h3v3h3v3h-4v-2h-3v-3h-6v3h-3v2h-4z"/>
+    <path fill="#ffdc82" d="M37 31h3v6h-3zm5 0h3v6h-3zm25 0h3v6h-3zm5 0h3v6h-3zM55 25h2v3h-2zm2 10h1v2h-1z"/>
+    <path fill="#81a66c" d="M10 41h9v-3h5v3h12v2H10zm65 0h6v-2h6v2h14v2H75z"/>
+    <path class="lights" fill="#fff2a7" d="M8 34h2v2H8zm18-24h2v2h-2zm55 0h2v2h-2zm19 26h2v2h-2zM37 31h3v4h-3zm35 0h3v4h-3z"/>
+  </svg>
+  <strong>展示村</strong>
+  <div class="track" aria-hidden="true"></div>
+  <p role="status">正在讀取遊戲資源…</p>
+  <button type="button" hidden>重新載入</button>
+</div>
+<script>
+// Inline so even the first visit can paint before the game and stylesheet arrive.
+;(()=>{
+  const screen=document.getElementById('meadowLoad')
+  if(!document.documentElement.hasAttribute('data-meadow')&&
+     !(location.pathname!=='/'&&new URLSearchParams(location.search).get('preview')==='meadow')){
+    screen.remove()
+    return
+  }
+  document.title='展示村'
+  screen.hidden=false
+  const message=screen.querySelector('p'),retry=screen.querySelector('button')
+  retry.onclick=()=>location.reload()
+  const slow=setTimeout(()=>{
+    message.textContent='讀取時間較長，仍在準備中…'
+    retry.hidden=false
+  },12000)
+  function stop(){
+    clearTimeout(slow)
+    window.removeEventListener('error',failed,true)
+    delete window.meadowBoot
+  }
+  function failed(event){
+    if(!(event instanceof ErrorEvent)&&!event.target.matches?.('script[src],link[rel="stylesheet"]'))return
+    stop()
+    screen.classList.add('failed')
+    message.textContent='無法載入展示村，請再試一次。'
+    retry.hidden=false
+  }
+  window.addEventListener('error',failed,true)
+  window.meadowBoot={
+    prepare(){message.textContent='正在準備村莊…'},
+    ready(){stop();screen.remove()}
+  }
+})()
+</script>
 <link rel="stylesheet" href="./village.css">
 <main>
 <header><h1><svg viewBox="0 0 16 16"><path fill="#f6f6da" d="M13 1h2v3L7 12 4 9z"/><path fill="#8abacb" d="M15 1v3l-8 8-1-2z"/><path fill="#a87741" d="m5 9 2 2-4 4-2-2z"/><path fill="#ffd573" d="M2 7h2v1h1v1h1v1h1v1h1v1h1v2H7v-1H6v-1H5v-1H4v-1H3V9H2zM1 13h2v2H1z"/></svg>展示村<span id="place" aria-live="polite"></span></h1>
@@ -321,5 +397,5 @@ main:has(#conditionChoices){width:min(1024px,96vw,calc((100vh - 208px)*4/3))}
 
 
 <script id="terrain-data" type="application/json">{"version":1,"size":[2048,1536],"materials":{"soil":"土","field":"田地","grass":"草","stone":"石","iron":"鐵","water":"水","ice":"冰面","snow":"雪","wood":"木"},"habitats":{"temperate":{"ground":["grass"],"treeArt":"tree","variants":[0,1,2,3,4],"understory":["grass","flowers"]},"autumn":{"ground":["grass"],"treeArt":"tree","variants":[4,5,6],"understory":["grass","flowers"]},"winter":{"ground":["snow"],"treeArt":"bare","variants":[0,1,2,3,4],"varietyRadius":680,"understory":[]}},"scenes":{"village":{"recommendedColors":{"trees":[1,2],"grass":[1,2],"flowers":[1,2,4]},"planting":{"habitat":"temperate","trees":7,"treeSpacing":180,"grass":80,"flowers":65},"base":"grass","regions":[{"use":"road","material":"stone","width":176,"path":[[860,0],[860,1536]]},{"use":"road","material":"stone","width":168,"path":[[0,780],[2048,780]]},{"use":"road","material":"stone","width":132,"path":[[1470,0],[1470,878]]},{"use":"road","material":"stone","width":108,"path":[[0,266],[2048,266]]},{"use":"square","material":"stone","ellipse":[860,780,390,289]},{"use":"field","material":"field","rect":[184,460,224,166]},{"use":"field","material":"field","rect":[962,50,248,134]},{"use":"field","material":"field","rect":[1580,572,334,112]},{"use":"field","material":"field","rect":[1046,1128,180,130]},{"use":"field","material":"field","rect":[90,948,182,122]},{"use":"field","material":"field","rect":[384,1330,328,136]},{"use":"training","material":"soil","rect":[1232,958,722,478]}]},"garden":{"recommendedColors":{"trees":[1,2],"grass":[1],"flowers":[2,4,5]},"planting":{"habitat":"temperate","trees":21,"treeSpacing":180,"grass":128,"flowers":72},"base":"grass","regions":[{"use":"road","material":"stone","width":142,"path":[[1024,0],[1024,1536]]},{"use":"road","material":"stone","width":142,"path":[[0,768],[2048,768]]},{"use":"square","material":"stone","ellipse":[1024,768,326,326]},{"use":"pond","material":"water","ellipse":[323,218,147,112],"bank":8},{"use":"pond","material":"water","ellipse":[1725,218,147,112],"bank":8},{"use":"pond","material":"water","ellipse":[323,1318,147,112],"bank":8},{"use":"pond","material":"water","ellipse":[1725,1318,147,112],"bank":8}]},"lake":{"recommendedColors":{"trees":[2],"grass":[1,2],"flowers":[3,4]},"planting":{"habitat":"temperate","trees":24,"treeSpacing":215,"grass":160,"flowers":65},"base":"grass","regions":[{"use":"road","material":"soil","width":56,"path":[[1024,1092],[864,1065],[730,998],[640,891],[610,768],[640,645],[730,538],[864,469],[1024,444],[1184,469],[1318,538],[1408,645],[1438,768],[1408,891],[1318,998],[1184,1065],[1024,1092]]},{"use":"road","material":"soil","width":58,"path":[[1024,1092],[1076,1220],[1020,1390],[972,1536]]},{"use":"lake","material":"water","ellipse":[1024,768,294,212],"bank":14}]},"meadow":{"recommendedColors":{"trees":[1],"grass":[1,3],"flowers":[1,2,4,5]},"planting":{"habitat":"temperate","trees":9,"treeSpacing":180,"grass":90,"flowers":153},"base":"grass","regions":[{"use":"road","material":"soil","width":90,"path":[[0,756],[156,900],[308,946],[480,904],[674,870],[836,881],[1012,810],[1190,610],[1350,539],[1490,570],[1640,632],[1880,702],[2048,728]]}]},"amber":{"recommendedColors":{"trees":[3,4,5],"grass":[3,4],"flowers":[1,6]},"planting":{"habitat":"autumn","trees":37,"treeSpacing":156,"grass":120,"flowers":40},"base":"grass","regions":[{"use":"road","material":"soil","width":104,"path":[[0,456],[220,480],[362,548],[520,697],[760,814],[1048,824],[1216,789],[1492,766],[1680,859],[1840,1050],[2048,1110]]},{"use":"road","material":"soil","width":68,"path":[[1216,789],[1330,590],[1355,366],[1482,164],[1498,0]]}]},"river":{"recommendedColors":{"trees":[1,2],"grass":[2],"flowers":[3,5]},"planting":{"habitat":"temperate","trees":19,"treeSpacing":180,"grass":145,"flowers":62},"base":"grass","regions":[{"use":"river","material":"water","width":218,"path":[[1140,-160],[1162,0],[1215,154],[1206,298],[1154,420],[1066,564],[994,690],[962,842],[990,984],[1060,1120],[1158,1290],[1212,1440],[1214,1696]]},{"use":"bridge","material":"wood","rect":[778,668,400,200]}]},"twins":{"recommendedColors":{"trees":[2],"grass":[2],"flowers":[3,4,5]},"planting":{"habitat":"temperate","trees":21,"treeSpacing":180,"grass":130,"flowers":73},"base":"grass","regions":[{"use":"lake","material":"water","ellipse":[520,565,265,183],"bank":12},{"use":"lake","material":"water","ellipse":[1510,962,265,183],"bank":12}]},"frost":{"recommendedColors":{"trees":[0],"grass":[3],"flowers":[3,4]},"planting":{"habitat":"winter","trees":7,"treeSpacing":400,"brazierClearance":240,"thinExisting":true,"grass":0,"flowers":0},"base":"snow","regions":[{"use":"road","material":"stone","width":110,"path":[[0,780],[330,814],[640,802],[885,746],[1040,638],[1218,558],[1420,580],[1640,674],[1820,704],[2048,650]]},{"use":"frozenLake","material":"ice","ellipse":[668,414,376,222],"bank":13},{"use":"frozenLake","material":"ice","ellipse":[1460,1090,414,256],"bank":18},{"use":"pond","material":"water","ellipse":[1498,1120,152,92],"bank":7}]}}}</script>
-<script src="./village.min.js"></script>
+<script src="./village.min.js?v=475077700040"></script>
 </html>
