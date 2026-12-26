@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>展示村</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffcd58' stroke='%23582a27' d='M1 5l6 5 5-8 5 8 6-5-3 16H4Z'/%3E%3Cpath fill='%23ba3932' d='M9 13l3-4 3 4-3 4Z'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at center,#203030,#10161b 75%);color:#f6f2df;font:15px system-ui,"Microsoft JhengHei",sans-serif;display:grid;place-items:center}
+main{width:min(1024px,96vw,calc((100vh - 132px)*4/3));min-width:min(96vw,640px);margin:12px 0}
+header,footer,button,h1,footer span{display:flex;align-items:center}
+header{height:60px;gap:12px}h1{font-size:24px;letter-spacing:3px;gap:12px;margin:0 auto 0 0}svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}h1 svg{width:36px;height:36px;stroke:none}
+button{font:inherit;font-weight:600;gap:8px;color:#d9dedc;background:#20292e;border:1px solid #394449;padding:8px 13px;border-radius:7px;cursor:pointer}
+button:hover,button[aria-pressed=true]{border-color:#dcb56c;color:#ffda89;background:#383327}
+canvas{display:block;width:100%;aspect-ratio:4/3;image-rendering:pixelated;position:relative;cursor:crosshair;touch-action:none}
+#floor{position:absolute;left:-7.8125%;top:-16.666667%;width:115.625%;aspect-ratio:37/32;pointer-events:none}
+.arena{overflow:hidden;box-shadow:0 0 0 2px #95845b,0 0 0 5px #252c2b,0 16px 45px #0006;cursor:crosshair;touch-action:none}
+footer{padding-top:18px;gap:26px;color:#b9c5c6;font-weight:500;flex-wrap:wrap}footer span{gap:5px}kbd{font:bold 13px monospace;padding:3px 6px;border-radius:4px;border:1px solid #465058;box-shadow:0 2px #080d11;background:#252e35;color:#f3f3ea}footer svg{color:#eed18b;margin-right:3px}footer span:last-child{margin-left:auto;font-size:14px}
+@media(max-width:640px){button{padding:6px;font-size:12px}h1{font-size:18px;gap:4px}footer{gap:13px;font-size:13px}header{gap:5px}h1 svg{width:25px}}
+
+.arena{position:relative}
+.arena>button{position:absolute;right:12px;bottom:12px;padding:9px;background:#111d22e8;color:#ffe1a0;border-color:#ab955f;box-shadow:0 2px 6px #0006}
+.arena>button:hover{background:#443b28}
+.arena>button svg{width:23px;height:23px}
+@media(max-width:520px){header button svg,header kbd{display:none}h1{letter-spacing:1px}}
+#abilities{right:66px}
+#travel{right:120px}
+.meadow :is(#place,#range,#travel,#abilities),.meadow footer span:last-child{display:none}
+.meadow header nav{display:flex;gap:5px}
+.meadow h1{color:#ffda89}
+.meadow footer{justify-content:center}
+@media(max-width:560px){
+  .meadow header{height:auto;flex-wrap:wrap;gap:8px;padding-bottom:10px}
+  .meadow header h1{width:auto}
+  .meadow header button{padding:6px 8px}
+}
+#place{font-size:15px;font-weight:600;color:#eacc91;letter-spacing:1px;padding-left:12px;border-left:1px solid #627170}
+#buildingTour{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;padding-top:15px}
+#buildingTour button{padding:7px 0;justify-content:center;font-size:clamp(12px,1.3vw,15px)}
+#buildingTour+footer{padding-top:10px}
+#buildingTour.lightStudy{grid-template-columns:repeat(3,1fr) 1.6fr 1.15fr}
+#buildingTour.lightStudy button:nth-child(4){margin-left:6%}
+#buildingTour.lightStudy button:disabled{opacity:.5;cursor:default;border-color:#394449}
+#lightDetail{position:absolute;right:2%;top:2.5%;width:31.64%;aspect-ratio:108/100;pointer-events:none;border:2px solid #bc9a61;box-shadow:0 0 0 3px #151b1e,0 6px 20px #0007;border-radius:5px}
+#lightDetail[hidden]{display:none}
+main:has(#buildingTour){width:min(1024px,96vw,calc((100vh - 166px)*4/3))}
+#conditionChoices{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#buildingTour:has(#trailChoices){grid-template-columns:repeat(3,1fr) minmax(190px,1.3fr)}
+#trailChoices{display:grid;grid-template-columns:1.45fr repeat(3,1fr);gap:5px;border-left:1px solid #68583f;padding-left:10px;margin-left:5px}
+@media(max-width:620px){
+  #buildingTour:has(#trailChoices){grid-template-columns:repeat(3,1fr)}
+  #trailChoices{grid-column:1/-1;border:0;margin:0;padding:0}
+  main:has(#trailChoices){width:min(96vw,calc((100vh - 208px)*4/3))}
+}
+main:has(#conditionChoices){width:min(1024px,96vw,calc((100vh - 208px)*4/3))}
+@media(max-width:620px){#buildingTour{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){#place{font-size:12px;letter-spacing:0;padding-left:6px}h1{font-size:17px;gap:6px}header button{padding:6px}}
+@media(max-width:560px){header button svg,header kbd,h1 svg{display:none}header{gap:4px}h1{display:block;font-size:15px}#place{display:block;border:none;padding:0}}
+@media(max-width:600px){header button svg,header kbd{display:none}header{gap:4px}header button{padding:6px;font-size:12px}}
+@media(max-width:430px){header{flex-wrap:wrap;height:auto;margin-bottom:8px}header h1{width:100%;display:flex;align-items:center}}
+</style>
+<link rel="stylesheet" href="./village.css">
+<main>
+<header><h1><svg viewBox="0 0 16 16"><path fill="#f6f6da" d="M13 1h2v3L7 12 4 9z"/><path fill="#8abacb" d="M15 1v3l-8 8-1-2z"/><path fill="#a87741" d="m5 9 2 2-4 4-2-2z"/><path fill="#ffd573" d="M2 7h2v1h1v1h1v1h1v1h1v1h1v2H7v-1H6v-1H5v-1H4v-1H3V9H2zM1 13h2v2H1z"/></svg>展示村<span id="place" aria-live="polite"></span></h1>
+<button id="quitDungeon" style="display:none">放棄地城</button>
+<button id="range" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/></svg>判定範圍</button>
+<button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6"/></svg>重新開始<kbd>R</kbd></button></header>
+<div class="arena">
+<canvas id="floor" aria-hidden="true" width="1184" height="1024"></canvas>
+<canvas id="play" width="1024" height="768"></canvas>
+<button id="travel" aria-haspopup="dialog" aria-label="轉移場地"><svg viewBox="0 0 24 24"><path d="M12 2v3m0 6v2m0 6v3M3 5h15l3 3-3 3H3zM21 13H6l-3 3 3 3h15z"/></svg></button>
+<button id="abilities" title="能力配置" aria-label="能力配置" aria-haspopup="dialog" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14"/><path d="m7 8 1 2 2 1-2 1-1 2-1-2-2-1 2-1Z" fill="#86f1df" stroke="none"/><path d="m15 9 4-1m-4 4 4-1m-4 4 4-1"/></svg></button>
+<button id="gear" title="設定" aria-label="設定" aria-controls="effects" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M10 2h4l.6 2.8 2.2 1.3 2.8-.9 2 3.5-2.1 2v2.6l2.1 2-2 3.5-2.8-.9-2.2 1.3L14 22h-4l-.6-2.8-2.2-1.3-2.8.9-2-3.5 2.1-2v-2.6l-2.1-2 2-3.5 2.8.9 2.2-1.3z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+</div>
+<dialog id="effects" aria-labelledby="effectsTitle">
+<div class="gearHeader"><h2 id="effectsTitle">設定</h2>
+<div class="settingsPages" role="group" aria-label="設定分頁">
+<button id="visualTab" aria-controls="visuals" aria-pressed="true">畫面特效</button>
+<button id="lookTab" aria-controls="looks" aria-pressed="false">角色外觀</button>
+<button id="audioTab" aria-controls="sounds" aria-pressed="false">聲音</button>
+</div></div>
+<section id="sounds" hidden>
+  <label>總音量<input type="range" id="masterVolume" min="0" max="100" value="85"><output for="masterVolume"></output></label>
+  <label>音效<input type="range" id="effectsVolume" min="0" max="100" value="90"><output for="effectsVolume"></output></label>
+  <label>環境音<input type="range" id="ambienceVolume" min="0" max="100" value="60"><output for="ambienceVolume"></output></label>
+  <label>音樂<input type="range" id="musicVolume" min="0" max="100" value="50"><output for="musicVolume"></output></label>
+  <div id="playerCues" role="group" aria-label="音效試聽">
+    <button id="hearSkill">試聽揮擊</button><button id="hearStep">試聽腳步</button>
+    <button data-cue="capped">試聽蓄力</button><button data-cue="restored">試聽恢復</button>
+    <button data-cue="depleted">試聽施放失敗</button><button data-cue="serene">試聽特殊充能</button>
+  </div>
+</section>
+<section id="looks" hidden>
+<div class="gearHeader lookHeader">
+<div class="settingsPages" role="group" aria-label="外觀分類">
+<button id="boys" aria-controls="outfits">男孩</button>
+<button id="girls" aria-controls="outfits">女孩</button>
+<button id="boars" aria-controls="outfits">野豬人</button>
+<button id="goblins" aria-controls="outfits">哥布林</button>
+<button id="wildlife" aria-controls="outfits">野生動物</button>
+</div>
+<small id="lookStatus" role="status"></small>
+</div>
+<div id="outfits"></div>
+</section>
+<div class="effectOptions" id="visuals">
+<section aria-labelledby="cameraHeading">
+<h3 id="cameraHeading">鏡頭</h3>
+<button id="perspective" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M6 5h12l5 14H1zM12 5v14M4 11h16"/></svg>透視</button>
+<button id="horizontalPan" aria-pressed="true" title="透視開啟時，左右行走會微調地面與牆體角度"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12q10-9 20 0M2 7v5h5m15-5v5h-5M12 12v8"/></svg>水平偏轉</button>
+<button id="trackingMotion" aria-pressed="true" title="慣性跟隨與滑鼠方向預視"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="12" r="7"/><path d="M8 12h14m-4-4 4 4-4 4"/></svg>慣性跟拍</button>
+<button id="speedZoom" title="正常走速達到最大拉遠幅度，衝刺維持同一倍率" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M6 10h8"/></svg>移動拉遠</button>
+<button id="shake" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM3 5 1 9l2 5-2 5M21 5l2 4-2 5 2 5"/></svg>鏡頭震動</button>
+</section>
+<section aria-labelledby="sceneHeading">
+<h3 id="sceneHeading">場景與光影</h3>
+<button id="battleTalk" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H10l-5 4v-4H3zM7 9h10M7 13h6"/></svg>戰場對白</button>
+<button id="lighting" aria-pressed="true" title="場景光照"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>光照</button>
+<button id="bloom" aria-pressed="true" title="模擬 HDR 泛光"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10Z"/><path d="M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>泛光</button>
+<button id="fog" aria-pressed="true" title="遠近霧氣"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h3a6 6 0 0 1 12 0h3M2 13h12m3 0h5M5 17h15M8 21h8"/></svg>霧氣</button>
+<button id="depth" aria-pressed="true" title="景深"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3m9 6h-3m-6 9v-3m-9-6h3"/></svg>景深</button>
+<button id="vignette" aria-pressed="true" title="鏡頭邊界暗角"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><ellipse cx="12" cy="12" rx="6" ry="4"/></svg>暗角</button>
+</section>
+</div>
+<form method="dialog"><button id="effectsDone">完成</button></form>
+</dialog>
+<dialog id="destinations" aria-labelledby="travelTitle">
+<h2 id="travelTitle">轉移場地</h2>
+<p class="hint"></p>
+<div id="places"></div>
+<form method="dialog"><button>取消</button></form>
+</dialog>
+<dialog id="encounter" aria-labelledby="encounterTitle">
+<h2 id="encounterTitle">皇家決鬥花園</h2>
+<p class="hint">雙方各可配置 12 名單位，主角不占友軍名額。</p>
+<div class="armyHead"><select id="armyGroup" aria-label="單位分類"><option value="">全部單位</option></select><strong id="hostileCount"></strong><strong id="friendlyCount"></strong></div>
+<div id="armyList">
+<div class="opponent" data-count="knights">
+  <div><strong>騎士</strong><small>衝刺、連砍、格擋、炸彈</small></div>
+</div>
+<div class="opponent" data-count="commonGoblins">
+  <div><strong>哥布林</strong><small>持劍單砍，收招後休息 1 秒</small></div>
+</div>
+<div class="opponent" data-count="goblinSlingers">
+  <div><strong>哥布林投石手</strong><small>彈弓一段射擊，近身慢退</small></div>
+</div>
+<div class="opponent" data-count="smallSlimes">
+  <div><strong>小史萊姆</strong><small>緩慢靠近、徒手單擊</small></div>
+</div>
+<div class="opponent" data-count="skeletons">
+  <div><strong>骷髏兵</strong><small>慢速轉身，舉劍 1 秒後揮擊</small></div>
+</div>
+<div class="opponent" data-count="militia">
+  <div><strong>民兵</strong><small>持長槍單次刺擊</small></div>
+</div>
+<div class="opponent" data-count="goblins">
+  <div><strong>哥布林刺客</strong><small>繞背、揮擊、反向衝刺</small></div>
+</div>
+<div class="opponent" data-count="slyGoblins">
+  <div><strong>狡詐哥布林</strong><small>四倍速繞後、揮劍、受擊暈眩</small></div>
+</div>
+<div class="opponent" data-count="giantGoblins">
+  <div><strong>巨大哥布林</strong><small>召喚狡詐哥布林、活體投擲</small></div>
+</div>
+<div class="opponent" data-count="archers">
+  <div><strong>哥布林射手</strong><small>拉弓射擊、衝刺脫離</small></div>
+</div>
+<div class="opponent" data-count="spearGnolls">
+  <div><strong>長槍豺狼人</strong><small>長槍刺擊，出槍後撤 0.5 碼</small></div>
+</div>
+<div class="opponent" data-count="slingGnolls">
+  <div><strong>彈弓豺狼人</strong><small>滿蓄暈眩 0.5 秒、邊界衝刺脫離</small></div>
+</div>
+<div class="opponent" data-count="boars">
+  <div><strong>野豬</strong><small>徒手刺擊、2 碼外怒跳兩下（共 1 秒）後衝鋒</small></div>
+</div>
+<div class="opponent" data-count="piglets">
+  <div><strong>小野豬</strong><small>蓄力 1 秒，直線突擊 3 碼</small></div>
+</div>
+<div class="opponent" data-count="hammerOwls">
+  <div><strong>戰槌貓頭鷹</strong><small>木槌蓄力打擊、堅韌之軀、跳躍、衝刺</small></div>
+</div>
+<div class="opponent" data-count="moonScouts">
+  <div><strong>影千代</strong><small>匕首刺擊、勾索、繞背、衝刺閃避</small></div>
+</div>
+<div class="opponent" data-count="chunLans">
+  <div><strong>春蘭</strong><small>徒手刺擊、百烈擊、明鏡止水、跳躍、突擊</small></div>
+</div>
+<div class="opponent" data-count="irisArchers">
+  <div><strong>伊莉絲</strong><small>拉弓射擊、踢擊、保留蓄力的衝刺</small></div>
+</div>
+<div class="opponent" data-count="torias">
+  <div><strong>托莉雅</strong><small>銀霜騎士 · 箏盾格擋、盾擊、刺擊、調息、堅韌之軀</small></div>
+</div>
+<div class="opponent" data-count="elonas">
+  <div><strong>艾蘿娜</strong><small>赤銅工匠 · 揮擊、刺擊、百烈擊、堅韌之軀、衝刺</small></div>
+</div>
+<div class="opponent" data-count="coralSailors">
+  <div><strong>珊瑚</strong><small>船錨重擊、堅韌之軀、衝刺、調息、烈風術</small></div>
+</div>
+<div class="opponent" data-count="hongLians">
+  <div><strong>紅蓮</strong><small>薔薇劍士 · 揮擊、火彈、雷擊、冥想、衝刺</small></div>
+</div>
+<div class="opponent" data-count="agrettes">
+  <div><strong>阿格麗特</strong><small>雛菊藥師 · 毒藥瓶、沼澤瓶、颶風瓶、恐懼之塵</small></div>
+</div>
+<div class="opponent" data-count="slimes">
+  <div><strong>史萊姆</strong><small>徒手揮擊、跳躍</small></div>
+</div>
+<div class="opponent" data-count="crabs">
+  <div><strong>螃蟹</strong><small>徒手刺擊、快速橫移</small></div>
+</div>
+<div class="opponent" data-count="dogs">
+  <div><strong>野狗</strong><small>衝刺包圍、逼近刺擊</small></div>
+</div>
+<div class="opponent" data-count="trainers">
+  <div><strong>訓狗師</strong><small>每 5 秒增援 1 隻野狗</small></div>
+</div>
+</div>
+<div class="actions"><button id="stay">留在村莊</button><small id="total" aria-live="polite"></small><button id="enter">進入戰場</button></div>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+<div class="settingsBody">
+<div class="gearHeader"><h2 id="settingsTitle">能力配置</h2>
+<div class="settingsPages" role="group" aria-label="設定分頁">
+<button id="skillsPage" aria-pressed="true">主動技能</button>
+<button id="passivesPage" aria-pressed="false" aria-controls="passives">主角被動</button>
+</div></div>
+<section id="passives" hidden>
+<p class="hint">調整後直接生效，不占用技能鍵位。</p>
+<article class="soul reflex">
+<div class="soulIntro">
+<svg viewBox="0 0 48 48" aria-hidden="true" shape-rendering="crispEdges">
+<path fill="#599bbe" d="M5 15h4v-4h4V8h6V6h13v3H20v2h-6v3h-4v4H5zm0 15h5v4h4v3h6v2h12v3H19v-2h-6v-3H9v-4H5z"/>
+<path fill="#92f7ed" d="M5 22h4v-3h5v-3h7v-2h8v2h6v3h5v3h4v4h-4v3h-5v3h-6v2h-8v-2h-7v-3H9v-3H5z"/>
+<path fill="#14223b" d="M10 23h5v-3h6v-2h8v2h5v3h5v2h-5v3h-5v2h-8v-2h-6v-3h-5z"/>
+<path fill="#ffcf67" d="M2 23h18v-4l9 5-9 5v-4H2zM32 21h3v6h-3z"/>
+<path fill="#fffde5" d="M4 23h19v1H4zM21 21h2v2h-2z"/>
+</svg>
+<div><h3><label for="arrowReflex">避矢反射</label></h3><p id="reflexHint">預判 2 碼內的敵方投射物即將命中時，時間流速降至 10%。施放技能或避開威脅後恢復。</p></div>
+</div>
+<label class="check"><input id="arrowReflex" type="checkbox" aria-label="避矢反射" aria-describedby="reflexHint" checked>子彈時間</label>
+</article>
+<article class="soul reflex">
+<div class="soulIntro">
+<svg viewBox="0 0 48 48" aria-hidden="true" shape-rendering="crispEdges">
+<path fill="#69e2c4" d="M6 23V13h4V9h6V6h15v3h6v3h-7V9H18v3h-6v4H9v7zm36 2v10h-4v4h-6v3H17v-3h-6v-3h7v3h12v-3h6v-4h3v-7z"/>
+<path fill="#bc4956" d="M12 16h9v3h6v-3h9v3h2v8h-4v4h-5v4H19v-4h-5v-4h-4v-8h2z"/>
+<path fill="#ff8d80" d="M13 18h7v3h-4v4h-3z"/>
+<path fill="#fff2c3" d="M5 24h13l3-6 5 10 2-4h14v2H30l-4 7-5-10-2 3H5z"/>
+</svg>
+<div><h3><label for="resilientBody">柔韌身驅</label></h3><p id="resilientHint">承受 150% 傷害，隨後在 10 秒內回復原傷害量。每次受傷獨立回復，致命傷無法挽回。</p></div>
+</div>
+<label class="check"><input id="resilientBody" type="checkbox" aria-label="柔韌身驅" aria-describedby="resilientHint">啟用柔韌身驅</label>
+</article>
+<article class="soul reflex">
+<div class="soulIntro">
+<svg viewBox="0 0 48 48" aria-hidden="true" shape-rendering="crispEdges">
+<path fill="#1a699d" d="M4 32h6v-4h4v-7h4v-6h6v-4h12v4h5v5h3v7h-6v-4h-7v4h-3v5h5v3h10v5H4z"/>
+<path fill="#28c4cf" d="M4 32h8v-5h4v-7h5v-5h12v5h-7v4h-4v6h4v4h6v3H16v-3H4z"/>
+<path fill="#cbffef" d="M14 22v-6h5v-4h6V9h11v3h5v4h3v7h-4v-4h-5v-3h-9v2h-6v4zM4 31h8v3H4zm28 2h7v-3h5v4H32zM8 11h4v4H8zm8-6h3v4h-3z"/>
+</svg>
+<div><h3><label for="waterMastery">精通水性</label></h3><p id="waterMasteryHint">除熔岩外，水域不再降低步行速度或阻止衝刺、衝鋒、突擊與繞背。水中擊退仍會減速，毒蝕仍會造成傷害與緩速。</p></div>
+</div>
+<label class="check"><input id="waterMastery" type="checkbox" aria-label="精通水性" aria-describedby="waterMasteryHint">啟用精通水性</label>
+</article>
+<article class="soul reflex">
+<div class="soulIntro">
+<svg viewBox="0 0 48 48" aria-hidden="true" shape-rendering="crispEdges">
+<path fill="#6c48bc" d="M4 22h4v-8h5V9h8v4h-6v5h-4v10H7v-3H4zm17 16h9v-4h5v-7h4v9h-5v5H21z"/>
+<path fill="#c19aff" d="M6 7h3V3h3v4h4v3h-4v4H9v-4H6zm27 12h4v-5h3v5h5v3h-5v5h-3v-5h-4z"/>
+<path fill="#87bbff" d="M13 27 34 6l9-2-2 10-21 21z"/>
+<path fill="#f4ffff" d="M13 27 34 6l9-2-26 27z"/>
+<path stroke="#f3b651" stroke-width="5" d="m6 42 11-11M9 23l16 16"/>
+<path fill="#fff2ad" d="M13 29h5v5h-5zM4 40h6v5H4z"/>
+</svg>
+<div><h3><label for="spellblade">魔戰士</label></h3><p id="spellbladeHint">詠唱中可施展武器技能。按住法術鍵，武器動作結束後會從暫停處繼續詠唱。放開法術鍵即取消詠唱。</p></div>
+</div>
+<label class="check"><input id="spellblade" type="checkbox" aria-label="魔戰士" aria-describedby="spellbladeHint">啟用魔戰士</label>
+</article>
+<article class="soul">
+<div class="soulIntro"><canvas id="crabPortrait" width="96" height="96" aria-hidden="true"></canvas>
+<div><h3>螃蟹之魂</h3><p>每點使橫向移動速度增加 10%，縱向移動速度減少 5%。</p></div></div>
+<div id="passiveRanks"></div>
+<div class="soulSpeed"><span>橫向移速</span><div><i></i></div><output></output></div>
+<div class="soulSpeed"><span>垂直移速</span><div><i></i></div><output></output></div>
+<small>僅影響一般移動。衝刺、衝鋒等技能位移與擊退距離維持不變。</small>
+</article>
+</section>
+<p class="hint">選好鍵位後點技能即可裝備。支援武器的技能可在右側選擇武器。右鍵只查看與改造。</p>
+<div id="slots"></div>
+<template id="shieldPicker">
+<div id="weapons" role="group" aria-label="格擋盾牌"><strong>使用盾牌</strong>
+<button data-weapon="kite"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd373" d="M2 5 12 1 22 5 20 16 12 23 4 16Z"/><path fill="#255aa4" d="M5 7 12 4 19 7 18 15 12 20 6 15Z"/><path stroke="#fff6c5" stroke-width="2" d="M12 6v11M7 10h10"/></svg>箏盾</button>
+<button data-weapon="buckler"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#dda95f"/><circle cx="12" cy="12" r="8" fill="#6e4233"/><circle cx="12" cy="12" r="5" fill="#617e94" stroke="#ffd575"/><path fill="#e1f7ff" d="M9 12q0-4 5-3l-3 4Z"/></svg>護手盾</button>
+</div>
+</template>
+<template id="weaponPicker">
+<div id="weapons" role="group" aria-label="技能武器"><strong>使用武器</strong>
+<button data-weapon="sword"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#addbec" d="M8 14 18 3l4-1-1 5L11 17z"/><path stroke="#ffce74" stroke-width="3" d="M4 20l5-5m-3-3 6 6"/></svg>劍</button>
+<button data-weapon="dagger"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#80dbce" d="m8 13 12-8-4 9-5 3z"/><path stroke="#ffce74" stroke-width="3" d="m4 20 5-5m-3-2 5 5"/></svg>匕首</button>
+<button data-weapon="spear"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="#e3a354" stroke-width="2.5" d="M2 22 16 8"/><path fill="#fc5d42" d="m13 10-9 1 3-3 8 1z"/><path fill="#fff4da" d="m13 8 10-7-6 11-4-1z"/><path fill="#85c4e8" d="M23 1 14 10l3 2z"/></svg>長槍</button>
+<button data-weapon="hammer"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="#b66c42" stroke-width="4" d="M3 21 15 9"/><path fill="#91a5c1" d="M5 6 11 0 24 13 18 19Z"/><path fill="#e3edff" d="M5 6 11 0l2 2-6 6zm11 11 6-6 2 2-6 6z"/><path fill="#ffcc6d" d="m9 10 6-6 5 5-6 6zM1 17l6 6H3l-3-3z"/><path fill="#453748" d="m12 10 3-3 2 2-3 3z"/></svg>大槌</button>
+<button data-weapon="unarmed"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#d68550" d="M3 7h18v8l-4 5H7l-4-5z"/><path fill="#ffd595" d="M3 6h4v6H3zm5-3h4v8H8zm5 1h4v7h-4zm5 2h3v6h-3zM4 13h10v3H8v2z"/><path fill="#6dc0ee" d="M6 19h12v4H6z"/></svg>徒手</button>
+<button data-weapon="slingshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="#f4b35f" stroke-width="4" d="M4 4Q4 13 12 13T20 4M12 13V22"/><path stroke="#fff3ac" d="M4 4L12 8 20 4"/><circle cx="12" cy="8" r="3" fill="#a5dfee" stroke="#354654"/><path stroke="#ad5946" d="M10 17h4m-4 3h4"/></svg>彈弓</button>
+<button data-weapon="ghostBow"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="#9a87f7" stroke-width="3" d="M2 3Q14 1 13 10Q23 10 21 22"/><path stroke="#95ffec" d="M2 3 5 19 21 22M2 22 19 5"/><path fill="#bcfff9" stroke="#57dec8" d="M13 5 22 2 19 11 17 7Z"/><path fill="#f0eaff" d="m5 8 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></svg>幽靈弓</button>
+<button data-weapon="bow"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="#f9bd65" stroke-width="2.5" d="M3 3Q20 3 21 21"/><path stroke="#e6eca2" stroke-width="1.2" d="M3 3 6 18 21 21M3 21 20 4"/><path fill="#a3efff" d="M13 5 22 2 19 11z"/></svg>弓箭</button>
+</div>
+</template>
+<div class="workbench">
+<section><h3>技能庫</h3><div id="library"></div></section>
+<section id="editor"><h3>技能改造</h3><div id="tuning"></div></section>
+</div>
+</div>
+<div class="actions"><button id="defaults">恢復預設</button><small id="saved">配點免費，可隨時退點</small><button id="done">完成</button></div>
+</dialog>
+<footer><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>　移動</span><span><kbd>左鍵</kbd><b></b></span><span><kbd>右鍵</kbd><b></b></span><span><kbd>空白鍵</kbd><b></b></span><span><kbd>Q</kbd><b></b></span><span><kbd>E</kbd><b></b></span><span><svg viewBox="0 0 24 24"><path d="M1 7v10h22V7zM6 7v4m6-4v6m6-6v4"/></svg>1 碼 = 100 px</span></footer>
+</main>
+
+
+
+
+
+<script id="terrain-data" type="application/json">{"version":1,"size":[2048,1536],"materials":{"soil":"土","field":"田地","grass":"草","stone":"石","iron":"鐵","water":"水","ice":"冰面","snow":"雪","wood":"木"},"habitats":{"temperate":{"ground":["grass"],"treeArt":"tree","variants":[0,1,2,3,4],"understory":["grass","flowers"]},"autumn":{"ground":["grass"],"treeArt":"tree","variants":[4,5,6],"understory":["grass","flowers"]},"winter":{"ground":["snow"],"treeArt":"bare","variants":[0,1,2,3,4],"varietyRadius":680,"understory":[]}},"scenes":{"village":{"recommendedColors":{"trees":[1,2],"grass":[1,2],"flowers":[1,2,4]},"planting":{"habitat":"temperate","trees":7,"treeSpacing":180,"grass":80,"flowers":65},"base":"grass","regions":[{"use":"road","material":"stone","width":176,"path":[[860,0],[860,1536]]},{"use":"road","material":"stone","width":168,"path":[[0,780],[2048,780]]},{"use":"road","material":"stone","width":132,"path":[[1470,0],[1470,878]]},{"use":"road","material":"stone","width":108,"path":[[0,266],[2048,266]]},{"use":"square","material":"stone","ellipse":[860,780,390,289]},{"use":"field","material":"field","rect":[184,460,224,166]},{"use":"field","material":"field","rect":[962,50,248,134]},{"use":"field","material":"field","rect":[1580,572,334,112]},{"use":"field","material":"field","rect":[1046,1128,180,130]},{"use":"field","material":"field","rect":[90,948,182,122]},{"use":"field","material":"field","rect":[384,1330,328,136]},{"use":"training","material":"soil","rect":[1232,958,722,478]}]},"garden":{"recommendedColors":{"trees":[1,2],"grass":[1],"flowers":[2,4,5]},"planting":{"habitat":"temperate","trees":21,"treeSpacing":180,"grass":128,"flowers":72},"base":"grass","regions":[{"use":"road","material":"stone","width":142,"path":[[1024,0],[1024,1536]]},{"use":"road","material":"stone","width":142,"path":[[0,768],[2048,768]]},{"use":"square","material":"stone","ellipse":[1024,768,326,326]},{"use":"pond","material":"water","ellipse":[323,218,147,112],"bank":8},{"use":"pond","material":"water","ellipse":[1725,218,147,112],"bank":8},{"use":"pond","material":"water","ellipse":[323,1318,147,112],"bank":8},{"use":"pond","material":"water","ellipse":[1725,1318,147,112],"bank":8}]},"lake":{"recommendedColors":{"trees":[2],"grass":[1,2],"flowers":[3,4]},"planting":{"habitat":"temperate","trees":24,"treeSpacing":215,"grass":160,"flowers":65},"base":"grass","regions":[{"use":"road","material":"soil","width":56,"path":[[1024,1092],[864,1065],[730,998],[640,891],[610,768],[640,645],[730,538],[864,469],[1024,444],[1184,469],[1318,538],[1408,645],[1438,768],[1408,891],[1318,998],[1184,1065],[1024,1092]]},{"use":"road","material":"soil","width":58,"path":[[1024,1092],[1076,1220],[1020,1390],[972,1536]]},{"use":"lake","material":"water","ellipse":[1024,768,294,212],"bank":14}]},"meadow":{"recommendedColors":{"trees":[1],"grass":[1,3],"flowers":[1,2,4,5]},"planting":{"habitat":"temperate","trees":9,"treeSpacing":180,"grass":90,"flowers":153},"base":"grass","regions":[{"use":"road","material":"soil","width":90,"path":[[0,756],[156,900],[308,946],[480,904],[674,870],[836,881],[1012,810],[1190,610],[1350,539],[1490,570],[1640,632],[1880,702],[2048,728]]}]},"amber":{"recommendedColors":{"trees":[3,4,5],"grass":[3,4],"flowers":[1,6]},"planting":{"habitat":"autumn","trees":37,"treeSpacing":156,"grass":120,"flowers":40},"base":"grass","regions":[{"use":"road","material":"soil","width":104,"path":[[0,456],[220,480],[362,548],[520,697],[760,814],[1048,824],[1216,789],[1492,766],[1680,859],[1840,1050],[2048,1110]]},{"use":"road","material":"soil","width":68,"path":[[1216,789],[1330,590],[1355,366],[1482,164],[1498,0]]}]},"river":{"recommendedColors":{"trees":[1,2],"grass":[2],"flowers":[3,5]},"planting":{"habitat":"temperate","trees":19,"treeSpacing":180,"grass":145,"flowers":62},"base":"grass","regions":[{"use":"river","material":"water","width":218,"path":[[1140,-160],[1162,0],[1215,154],[1206,298],[1154,420],[1066,564],[994,690],[962,842],[990,984],[1060,1120],[1158,1290],[1212,1440],[1214,1696]]},{"use":"bridge","material":"wood","rect":[778,668,400,200]}]},"twins":{"recommendedColors":{"trees":[2],"grass":[2],"flowers":[3,4,5]},"planting":{"habitat":"temperate","trees":21,"treeSpacing":180,"grass":130,"flowers":73},"base":"grass","regions":[{"use":"lake","material":"water","ellipse":[520,565,265,183],"bank":12},{"use":"lake","material":"water","ellipse":[1510,962,265,183],"bank":12}]},"frost":{"recommendedColors":{"trees":[0],"grass":[3],"flowers":[3,4]},"planting":{"habitat":"winter","trees":7,"treeSpacing":400,"brazierClearance":240,"thinExisting":true,"grass":0,"flowers":0},"base":"snow","regions":[{"use":"road","material":"stone","width":110,"path":[[0,780],[330,814],[640,802],[885,746],[1040,638],[1218,558],[1420,580],[1640,674],[1820,704],[2048,650]]},{"use":"frozenLake","material":"ice","ellipse":[668,414,376,222],"bank":13},{"use":"frozenLake","material":"ice","ellipse":[1460,1090,414,256],"bank":18},{"use":"pond","material":"water","ellipse":[1498,1120,152,92],"bank":7}]}}}</script>
+<script src="./village.min.js"></script>
+</html>
